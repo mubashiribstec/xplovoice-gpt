@@ -38,7 +38,7 @@ No API keys belong in source control. The app has no server, account system, ana
 | KSP | 2.3.15 |
 | Compile / target SDK | 36 / 36 |
 | Minimum SDK | 26 |
-| AndroidX Core | 1.19.1 |
+| AndroidX Core | 1.17.0 |
 | AppCompat | 1.8.0 |
 | Material Components | 1.13.0 |
 | Activity / Fragment | 1.13.0 / 1.9.0 |
@@ -46,11 +46,10 @@ No API keys belong in source control. The app has no server, account system, ana
 | Navigation | 2.10.1 |
 | Hilt | 2.58 |
 | Room | 2.8.5 |
-| OkHttp | 5.5.0 |
+| OkHttp | 5.4.0 |
 | Retrofit | 3.0.0 |
 | Gson | 2.13.2 |
 | Coroutines | 1.10.2 |
 | Android Security Crypto | 1.1.0 |
 
 Dependency versions are pinned in `gradle/libs.versions.toml`.
-
