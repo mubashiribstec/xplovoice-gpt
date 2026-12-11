@@ -16,8 +16,8 @@ android {
         applicationId = "com.xplovoice.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.3.1"
+        versionCode = 6
+        versionName = "1.4.0"
     }
 
     buildTypes {
@@ -46,11 +46,11 @@ android {
 
     buildFeatures {
         viewBinding = true
-        buildConfig = true
     }
 }
 
 dependencies {
+    testImplementation(libs.junit)
     implementation(libs.core.ktx)
     implementation(libs.appcompat)
     implementation(libs.material)

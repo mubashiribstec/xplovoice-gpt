@@ -58,6 +58,7 @@ class DeepgramAgentSession(
     @Volatile private var echoCanceler: AcousticEchoCanceler? = null
     @Volatile private var noiseSuppressor: NoiseSuppressor? = null
     @Volatile private var previousAudioMode: Int = AudioManager.MODE_NORMAL
+    @Volatile private var previousSpeakerphoneOn = false
     @Volatile private var audioModeChanged = false
 
     fun start() {
@@ -80,6 +81,7 @@ class DeepgramAgentSession(
         socket?.close(1000, "User ended voice chat")
         socket = null
         releaseAudio()
+        client.connectionPool.evictAll()
         client.dispatcher.executorService.shutdown()
         emitTerminal(finalEvent.copy(terminal = true))
     }
@@ -204,27 +206,35 @@ class DeepgramAgentSession(
             .setAudioFormat(audioFormat)
             .setBufferSizeInBytes(maxOf(inputMin * 2, INPUT_BUFFER_BYTES))
             .build()
+        recorder = audioRecord
         val playbackFormat = AudioFormat.Builder()
             .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
             .setSampleRate(OUTPUT_SAMPLE_RATE)
             .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
             .build()
-        val audioTrack = AudioTrack.Builder()
-            .setAudioAttributes(AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                .build())
-            .setAudioFormat(playbackFormat)
-            .setBufferSizeInBytes(maxOf(outputMin * 2, OUTPUT_BUFFER_BYTES))
-            .setTransferMode(AudioTrack.MODE_STREAM)
-            .build()
+        val audioTrack = try {
+            AudioTrack.Builder()
+                .setAudioAttributes(AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build())
+                .setAudioFormat(playbackFormat)
+                .setBufferSizeInBytes(maxOf(outputMin * 2, OUTPUT_BUFFER_BYTES))
+                .setTransferMode(AudioTrack.MODE_STREAM)
+                .build()
+        } catch (error: Exception) {
+            try { audioRecord.release() } catch (_: Exception) { }
+            recorder = null
+            throw error
+        }
 
         previousAudioMode = audioManager.mode
+        @Suppress("DEPRECATION")
+        run { previousSpeakerphoneOn = audioManager.isSpeakerphoneOn }
         audioManager.mode = AudioManager.MODE_IN_COMMUNICATION
         audioModeChanged = true
         @Suppress("DEPRECATION")
         run { audioManager.isSpeakerphoneOn = true }
-        recorder = audioRecord
         player = audioTrack
         if (AcousticEchoCanceler.isAvailable()) {
             echoCanceler = AcousticEchoCanceler.create(audioRecord.audioSessionId)?.apply { enabled = true }
@@ -282,7 +292,7 @@ class DeepgramAgentSession(
         noiseSuppressor = null
         if (audioModeChanged) {
             @Suppress("DEPRECATION")
-            run { audioManager.isSpeakerphoneOn = false }
+            run { audioManager.isSpeakerphoneOn = previousSpeakerphoneOn }
             audioManager.mode = previousAudioMode
             audioModeChanged = false
         }
@@ -305,3 +315,4 @@ class DeepgramAgentSession(
         private const val AGENT_INSTRUCTIONS = """You are XploVoice, Mubashir's personal voice assistant. Speak in short, clear replies and ask one question at a time. Never invent facts or claim you completed an action on the phone. If asked to place a call or control the phone, explain that the user can end this conversation and use XploVoice's confirmed command mode. Do not ask for passwords or API keys. This is a private voice conversation with an AI assistant."""
     }
 }
+

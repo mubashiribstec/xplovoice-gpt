@@ -17,6 +17,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.animation.AccelerateDecelerateInterpolator
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -56,6 +57,7 @@ class HomeFragment : Fragment() {
     private var rippleAnimator: ObjectAnimator? = null
     private var confirmSheetShowing = false
     private var pendingCallNumber: String? = null
+    private var pendingScheduledCall: VoiceAction.ScheduleCall? = null
     private var pendingContactsCommand: String? = null
     private var contactsRequestInFlight = false
     private var pendingReminder: VoiceAction.Remind? = null
@@ -85,6 +87,13 @@ class HomeFragment : Fragment() {
     private val requestCallPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
+        val scheduledCall = pendingScheduledCall
+        pendingScheduledCall = null
+        if (scheduledCall != null) {
+            if (granted) viewModel.onConfirmed(scheduledCall)
+            else showError("I did not schedule the call. Allow Phone permission if you want XploVoice to place it automatically.")
+            return@registerForActivityResult
+        }
         val number = pendingCallNumber ?: return@registerForActivityResult
         pendingCallNumber = null
         if (granted) placeConfirmedCall(number) else openDialerForConfirmedCall(number)
@@ -132,6 +141,14 @@ class HomeFragment : Fragment() {
             val pending = viewModel.uiState.value as? HomeUiState.AwaitingConfirmation
                 ?: return@setFragmentResultListener
             if (result.getBoolean(ConfirmBottomSheet.RESULT_CONFIRMED)) {
+                if (pending.action is VoiceAction.ScheduleCall &&
+                    ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.CALL_PHONE) !=
+                    PackageManager.PERMISSION_GRANTED
+                ) {
+                    pendingScheduledCall = pending.action
+                    requestCallPermission.launch(Manifest.permission.CALL_PHONE)
+                    return@setFragmentResultListener
+                }
                 viewModel.onConfirmed(pending.action)
                 executeConfirmedAction(pending.action)
             } else {
@@ -173,7 +190,7 @@ class HomeFragment : Fragment() {
                 stopRipple()
                 setMicProcessing()
                 binding.tvMicStatus.setText(R.string.processing)
-                state.transcript?.let { binding.tvSubtitle.text = "I heard: $it" }
+                state.transcript?.let { binding.tvSubtitle.text = it }
             }
             is HomeUiState.RequestContactsPermission -> {
                 binding.cardWelcome.visibility = View.GONE
@@ -412,6 +429,8 @@ class HomeFragment : Fragment() {
             is VoiceAction.OpenApp,
             is VoiceAction.OpenUrl      -> "open"
             is VoiceAction.Remind       -> "remind"
+            is VoiceAction.Remember,
+            is VoiceAction.LearnCorrection -> "remember"
             else                        -> "call"
         }
         ConfirmBottomSheet.show(
@@ -437,7 +456,7 @@ class HomeFragment : Fragment() {
                 }
             }
             is VoiceAction.OpenApp -> {
-                val ok = executor.openApp(action.packageName)
+                val ok = executor.openApp(action.packageName, action.appLabel)
                 if (!ok) showError("${action.appLabel} is not installed on this phone.")
             }
             is VoiceAction.OpenUrl  -> executor.openUrl(action.url)
@@ -462,7 +481,7 @@ class HomeFragment : Fragment() {
 
     private fun placeConfirmedCall(number: String) {
         when (executor.dial(number)) {
-            CommandExecutor.CallResult.STARTED -> Unit
+            CommandExecutor.CallResult.STARTED -> viewModel.showResult("Calling now.")
             CommandExecutor.CallResult.PERMISSION_REQUIRED -> openDialerForConfirmedCall(number)
         }
     }
@@ -474,9 +493,18 @@ class HomeFragment : Fragment() {
                 message = reminder.message,
                 timeMs = reminder.timeMs
             )
-            if (!notificationsAllowed) {
-                showError("Reminder saved, but alerts are blocked. Turn on XploVoice notifications in Settings.")
+            val notificationsEnabled = notificationsAllowed &&
+                NotificationManagerCompat.from(requireContext()).areNotificationsEnabled()
+            val notes = buildList {
+                if (!alarmScheduler.canScheduleExactAlarms()) {
+                    add("Android may deliver it late until Exact alarms is enabled in Settings.")
+                }
+                if (!notificationsEnabled) add("Turn on XploVoice notifications in Settings to see the alert.")
             }
+            val suffix = if (notes.isEmpty()) "" else "\n${notes.joinToString("\n")}"
+            val time = java.text.DateFormat.getDateTimeInstance()
+                .format(java.util.Date(reminder.timeMs))
+            viewModel.showResult("Reminder saved for $time.$suffix")
         } catch (_: Exception) {
             showError("I couldn't save that reminder. Check exact alarm access and try again.")
         }
@@ -485,7 +513,7 @@ class HomeFragment : Fragment() {
     private fun openDialerForConfirmedCall(number: String) {
         try {
             executor.openDialer(number)
-            showError("The number is ready in your dialer. Tap Call to place it.")
+            viewModel.showResult("The number is ready in your dialer. Tap Call to place it.")
         } catch (_: Exception) {
             showError("Could not open the phone app. Check that a dialer is installed.")
         }
@@ -505,6 +533,8 @@ class HomeFragment : Fragment() {
         is VoiceAction.OpenUrl      -> "Open URL?"
         is VoiceAction.Search       -> "Search Google for \"${action.query}\"?"
         is VoiceAction.Remind       -> "Set reminder: \"${action.message}\"?"
+        is VoiceAction.Remember     -> "Remember ${action.key}?"
+        is VoiceAction.LearnCorrection -> "Save this correction?"
         else                        -> "Do this?"
     }
 
@@ -655,3 +685,4 @@ class HomeFragment : Fragment() {
         const val WAKE_WORD_PAUSE_DELAY_MS = 250L
     }
 }
+

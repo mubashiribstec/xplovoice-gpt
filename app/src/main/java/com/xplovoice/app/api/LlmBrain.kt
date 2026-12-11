@@ -3,9 +3,9 @@ package com.xplovoice.app.api
 import android.util.Log
 import com.google.gson.Gson
 import com.xplovoice.app.data.local.KeyStore
-import com.xplovoice.app.model.LlmActionResponse
 import com.xplovoice.app.model.VoiceAction
 import com.xplovoice.app.util.ActionParser
+import com.xplovoice.app.util.OfflineCommandParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -35,7 +35,7 @@ class LlmBrain @Inject constructor(
 You are XploVoice, a phone assistant. The owner speaks a command. You must respond with ONLY valid JSON matching this schema — no explanation, no markdown, no extra text:
 
 {
-  "action": "<one of: call | schedule_call | open_app | open_url | search | remind | post_video | check_email | unclear>",
+  "action": "<one of: call | schedule_call | open_app | open_url | search | remind | remember | learn_correction | unclear>",
   "contact_name": "<string or null>",
   "phone_number": "<string or null>",
   "time_ms": <unix epoch ms or null>,
@@ -45,6 +45,10 @@ You are XploVoice, a phone assistant. The owner speaks a command. You must respo
   "url": "<full URL or null>",
   "query": "<search query or null>",
   "message": "<reminder message or null>",
+  "memory_key": "<short name for a fact to remember or null>",
+  "memory_value": "<fact to remember or null>",
+  "incorrect_phrase": "<exact phrase to replace or null>",
+  "correct_phrase": "<phrase to use instead or null>",
   "clarifying_question": "<ask the owner this if unclear, or null>"
 }
 
@@ -54,6 +58,10 @@ Rules:
 - For 'search', set query to the search terms only.
 - For 'open_url', include the full URL including scheme.
 - For common apps: Chrome = com.android.chrome, WhatsApp = com.whatsapp, YouTube = com.google.android.youtube, Facebook = com.facebook.katana, Gmail = com.google.android.gm, Settings = com.android.settings.
+- Use 'remember' only when the owner explicitly asks you to remember a fact or preference. Keep the key short and the value faithful to the owner's words; never infer personal facts.
+- Use 'learn_correction' only for an explicit correction such as "when I say X, I mean Y". Put the exact phrase in incorrect_phrase and the intended phrase in correct_phrase.
+- The app cannot read email contents or post videos inside other apps. For those requests, return 'unclear' and plainly say that it can open the requested app but cannot read or post within it.
+- If an action needs a time and the owner did not give a clear future time, ask instead of inventing one.
 - If the command is ambiguous, use action="unclear" and ask a short clarifying question.
 - Never output anything outside the JSON object.
         """.trimIndent()
@@ -64,9 +72,13 @@ Rules:
     @Volatile private var cacheTimestampMs: Long = 0L
 
     suspend fun understand(command: String): VoiceAction = withContext(Dispatchers.IO) {
+        OfflineCommandParser.parse(command)?.let { return@withContext it }
         if (!keyStore.hasVercelKey() && !keyStore.hasGeminiKey()) {
             val missing = keyStore.missingKeyNames().joinToString(" or ")
-            return@withContext VoiceAction.MissingKey(missing, "Go to Settings → API Keys to add: $missing")
+            return@withContext VoiceAction.MissingKey(
+                missing,
+                "I can open familiar apps and websites, search Google, call a saved contact, and set a relative reminder without a key. For other commands, add $missing in Settings → API Keys."
+            )
         }
 
         // Try Vercel first
@@ -155,3 +167,4 @@ Rules:
         }
     }
 }
+

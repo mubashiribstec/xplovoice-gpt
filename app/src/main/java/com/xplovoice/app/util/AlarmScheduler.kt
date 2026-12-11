@@ -17,6 +17,9 @@ class AlarmScheduler @Inject constructor(
 ) {
     private val alarmManager = context.getSystemService(AlarmManager::class.java)!!
 
+    fun canScheduleExactAlarms(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+        alarmManager.canScheduleExactAlarms()
+
     fun scheduleCall(callId: Long, phoneNumber: String, name: String, purpose: String, timeMs: Long): Int {
         val requestCode = callId.toInt()
         val intent = Intent(context, ScheduledCallReceiver::class.java).apply {
@@ -65,3 +68,4 @@ class AlarmScheduler @Inject constructor(
         }
     }
 }
+

@@ -44,6 +44,14 @@ class KeyStore @Inject constructor(@ApplicationContext context: Context) {
     fun hasGeminiKey()   = geminiKey.isNotBlank()
     fun hasDeepgramKey() = deepgramKey.isNotBlank()
 
+    fun clearAll() {
+        prefs.edit()
+            .remove(KEY_VERCEL)
+            .remove(KEY_GEMINI)
+            .remove(KEY_DEEPGRAM)
+            .apply()
+    }
+
     fun missingKeyNames(): List<String> = buildList {
         if (!hasVercelKey())   add("Vercel AI Gateway")
         if (!hasGeminiKey())   add("Google Gemini")
@@ -55,3 +63,4 @@ class KeyStore @Inject constructor(@ApplicationContext context: Context) {
         private const val KEY_DEEPGRAM = "deepgram_api_key"
     }
 }
+

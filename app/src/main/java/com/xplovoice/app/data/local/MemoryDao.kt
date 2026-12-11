@@ -16,6 +16,9 @@ interface MemoryDao {
     @Query("SELECT * FROM memory_items WHERE category = :category ORDER BY updatedAtMs DESC")
     fun getByCategory(category: String): Flow<List<MemoryItem>>
 
+    @Query("SELECT * FROM memory_items WHERE category = :category ORDER BY updatedAtMs DESC")
+    suspend fun getByCategoryOnce(category: String): List<MemoryItem>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(item: MemoryItem): Long
 
@@ -25,6 +28,5 @@ interface MemoryDao {
     @Delete
     suspend fun delete(item: MemoryItem)
 
-    @Query("DELETE FROM memory_items WHERE id = :id")
-    suspend fun deleteById(id: Long)
 }
+

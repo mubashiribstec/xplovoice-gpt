@@ -12,6 +12,8 @@ class ScheduleRepository @Inject constructor(
     private val dao: ScheduledCallDao,
     private val alarmScheduler: AlarmScheduler
 ) {
+    fun canScheduleExactAlarms(): Boolean = alarmScheduler.canScheduleExactAlarms()
+
     fun getPendingCalls(): Flow<List<ScheduledCall>> = dao.getPendingCalls()
 
     suspend fun schedule(
@@ -52,3 +54,4 @@ class ScheduleRepository @Inject constructor(
     suspend fun markMissed(id: Long) = dao.updateStatus(id, "missed")
     suspend fun getById(id: Long): ScheduledCall? = dao.getById(id)
 }
+

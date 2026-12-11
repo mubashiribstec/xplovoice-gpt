@@ -132,6 +132,13 @@
                     android:layout_marginTop="@dimen/spacing_md"
                     android:text="Save keys" />
 
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btn_clear_keys"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Remove all saved keys" />
+
             </LinearLayout>
         </androidx.cardview.widget.CardView>
 
@@ -217,13 +224,6 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="@dimen/spacing_sm"
                     android:text="App permissions" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_accessibility_settings"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Accessibility service" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btn_notification_settings"
@@ -447,3 +447,4 @@
     </LinearLayout>
 
 </androidx.core.widget.NestedScrollView>
+

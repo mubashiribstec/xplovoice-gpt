@@ -31,6 +31,7 @@ class ConfirmBottomSheet : BottomSheetDialogFragment() {
             "search"   -> R.drawable.ic_learn   // reuse book icon for search
             "open"     -> R.drawable.ic_home
             "remind"   -> R.drawable.ic_schedule
+            "remember" -> R.drawable.ic_learn
             else       -> R.drawable.ic_call
         }
         binding.ivConfirmIcon.setImageResource(iconRes)
@@ -89,3 +90,4 @@ class ConfirmBottomSheet : BottomSheetDialogFragment() {
         }
     }
 }
+

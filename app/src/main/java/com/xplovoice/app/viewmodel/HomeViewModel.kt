@@ -3,7 +3,6 @@ package com.xplovoice.app.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.xplovoice.app.api.LlmBrain
-import com.xplovoice.app.data.local.KeyStore
 import com.xplovoice.app.data.repository.MemoryRepository
 import com.xplovoice.app.data.repository.ScheduleRepository
 import com.xplovoice.app.model.VoiceAction
@@ -30,7 +29,6 @@ sealed class HomeUiState {
 class HomeViewModel @Inject constructor(
     private val brain: LlmBrain,
     private val contactResolver: ContactResolver,
-    private val keyStore: KeyStore,
     private val scheduleRepo: ScheduleRepository,
     private val memoryRepo: MemoryRepository
 ) : ViewModel() {
@@ -53,7 +51,7 @@ class HomeViewModel @Inject constructor(
                 _uiState.value = HomeUiState.Error("That request is too long. Please try a shorter command.")
                 return@launch
             }
-            _uiState.value = HomeUiState.Processing(text)
+            _uiState.value = HomeUiState.Processing("I heard: $text")
             try {
                 processCommand(text)
             } catch (cancelled: CancellationException) {
@@ -76,15 +74,14 @@ class HomeViewModel @Inject constructor(
             return
         }
 
-        // Warn about specific missing keys before hitting APIs
-        if (!keyStore.hasVercelKey() && !keyStore.hasGeminiKey()) {
-            _uiState.value = HomeUiState.Error(
-                "No command service keys set.\nGo to Settings → API Keys and add your Vercel AI Gateway or Gemini key."
-            )
-            return
+        val correctedCommand = memoryRepo.applyCorrections(command)
+        val transcriptStatus = if (correctedCommand == command) {
+            "I heard: $command"
+        } else {
+            "I heard: $command\nUsing your saved correction: $correctedCommand"
         }
-
-        val action = brain.understand(command)
+        _uiState.value = HomeUiState.Processing(transcriptStatus)
+        val action = brain.understand(correctedCommand)
 
         when (action) {
             is VoiceAction.Call -> {
@@ -166,12 +163,6 @@ class HomeViewModel @Inject constructor(
             } else {
                 _uiState.value = HomeUiState.AwaitingConfirmation(action, describeAction(action))
             }
-            is VoiceAction.PostVideo -> {
-                _uiState.value = HomeUiState.Error("Video posting controls are not available yet.")
-            }
-            is VoiceAction.CheckEmail -> {
-                _uiState.value = HomeUiState.Error("Email reading controls are not available yet.")
-            }
             is VoiceAction.Unclear -> {
                 _uiState.value = HomeUiState.ShowResult(action.clarifyingQuestion)
             }
@@ -195,11 +186,29 @@ class HomeViewModel @Inject constructor(
                         scheduleRepo.schedule(
                             action.contactName, action.phoneNumber, action.timeMs, action.purpose
                         )
-                        _uiState.value = HomeUiState.ShowResult(
-                            "Call to ${action.contactName} scheduled."
-                        )
+                        val precisionNote = if (scheduleRepo.canScheduleExactAlarms()) "" else
+                            " Android may start it late until you enable Exact alarms in Settings."
+                        _uiState.value = HomeUiState.ShowResult("Call to ${action.contactName} scheduled.$precisionNote")
                     } catch (_: Exception) {
                         _uiState.value = HomeUiState.Error("I couldn't schedule that call. Check the time and try again.")
+                    }
+                }
+                is VoiceAction.Remember -> {
+                    try {
+                        memoryRepo.remember(action.key, action.value)
+                        _uiState.value = HomeUiState.ShowResult("Saved. I’ll remember ${action.key}.")
+                    } catch (_: Exception) {
+                        _uiState.value = HomeUiState.Error("I couldn't save that memory. Please try again.")
+                    }
+                }
+                is VoiceAction.LearnCorrection -> {
+                    try {
+                        memoryRepo.storeCorrection(action.incorrectPhrase, action.correctPhrase)
+                        _uiState.value = HomeUiState.ShowResult(
+                            "Correction saved. I’ll replace “${action.incorrectPhrase}” with “${action.correctPhrase}” when I hear it."
+                        )
+                    } catch (_: Exception) {
+                        _uiState.value = HomeUiState.Error("I couldn't save that correction. Please try again.")
                     }
                 }
                 else -> {
@@ -226,11 +235,15 @@ class HomeViewModel @Inject constructor(
     /** Called by the fragment for inline speech errors */
     fun showError(message: String) { _uiState.value = HomeUiState.Error(message) }
 
+    fun showResult(message: String) { _uiState.value = HomeUiState.ShowResult(message) }
+
     private fun describeAction(a: VoiceAction): String = when (a) {
         is VoiceAction.OpenApp   -> "Open ${a.appLabel}?"
         is VoiceAction.OpenUrl   -> "Open ${a.url}?"
         is VoiceAction.Search    -> "Search Google for \"${a.query}\"?"
         is VoiceAction.Remind    -> "Set a reminder: \"${a.message}\"?"
+        is VoiceAction.Remember  -> "Save memory: ${a.key} → ${a.value}?"
+        is VoiceAction.LearnCorrection -> "Learn this correction: “${a.incorrectPhrase}” → “${a.correctPhrase}”?"
         else -> "Do this?"
     }
 
@@ -239,3 +252,4 @@ class HomeViewModel @Inject constructor(
         const val MIN_TRANSCRIPT_CONFIDENCE = 0.28f
     }
 }
+

@@ -16,8 +16,8 @@ sealed class VoiceAction {
     data class OpenUrl(val url: String) : VoiceAction()
     data class Search(val query: String) : VoiceAction()
     data class Remind(val message: String, val timeMs: Long) : VoiceAction()
-    data class PostVideo(val appLabel: String) : VoiceAction()       // Phase 2
-    data class CheckEmail(val appLabel: String) : VoiceAction()      // Phase 2
+    data class Remember(val key: String, val value: String) : VoiceAction()
+    data class LearnCorrection(val incorrectPhrase: String, val correctPhrase: String) : VoiceAction()
     data class Unclear(val clarifyingQuestion: String) : VoiceAction()
     data class MissingKey(val keyName: String, val instructions: String) : VoiceAction()
 }
@@ -34,5 +34,10 @@ data class LlmActionResponse(
     val url: String? = null,
     val query: String? = null,
     val message: String? = null,
+    val memory_key: String? = null,
+    val memory_value: String? = null,
+    val incorrect_phrase: String? = null,
+    val correct_phrase: String? = null,
     val clarifying_question: String? = null
 )
+

@@ -25,11 +25,15 @@ class LearnFragment : Fragment() {
         binding.vpLearn.adapter = LearnPagerAdapter(this)
         TabLayoutMediator(binding.tabLearn, binding.vpLearn) { tab, pos ->
             tab.text = when (pos) {
-                0 -> "Skills"
+                0 -> "Memory"
                 1 -> "Corrections"
                 else -> "Log"
             }
         }.attach()
+        binding.vpLearn.setCurrentItem(
+            (arguments?.getInt(ARG_INITIAL_TAB, 0) ?: 0).coerceIn(0, 2),
+            false
+        )
     }
 
     override fun onDestroyView() {
@@ -40,9 +44,14 @@ class LearnFragment : Fragment() {
     class LearnPagerAdapter(fragment: Fragment) : FragmentStateAdapter(fragment) {
         override fun getItemCount() = 3
         override fun createFragment(pos: Int): Fragment = when (pos) {
-            0 -> SkillsPageFragment()
+            0 -> MemoriesPageFragment()
             1 -> CorrectionsPageFragment()
             else -> ImprovementLogPageFragment()
         }
     }
+
+    companion object {
+        const val ARG_INITIAL_TAB = "initial_tab"
+    }
 }
+

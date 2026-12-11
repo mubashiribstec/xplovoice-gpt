@@ -24,8 +24,6 @@
     <string name="confirm_call_body">Number: %1$s</string>
     <string name="confirm_schedule_title">Schedule call to %1$s?</string>
     <string name="confirm_schedule_body">Time: %1$s\nPurpose: %2$s</string>
-    <string name="confirm_post_title">Post this video?</string>
-    <string name="confirm_send_title">Send this message?</string>
     <string name="confirm_yes">Yes, go ahead</string>
     <string name="confirm_no">Cancel</string>
 
@@ -91,13 +89,9 @@
 
     <!-- Learn / Skills -->
     <string name="learn_title">Learn</string>
-    <string name="learn_skills">Skills</string>
+    <string name="learn_memory">Memory</string>
     <string name="learn_corrections">Corrections</string>
     <string name="learn_improvement_log">Improvement log</string>
-    <string name="learn_add_skill">Teach a new skill</string>
-    <string name="learn_skill_hint">Say \"teach me a new skill\" to start</string>
-    <string name="learn_delete_confirm">Delete this? It cannot be undone.</string>
-    <string name="learn_delete">Delete</string>
 
     <!-- Notifications -->
     <string name="notification_channel_reminder">Reminders</string>
@@ -108,10 +102,6 @@
     <string name="onboard_body">Your voice assistant. Tap the mic and speak.\n\nSet XploVoice as your default phone app if you want it to show and control carrier calls. You can switch back any time.</string>
     <string name="onboard_got_it">Got it</string>
 
-    <!-- Accessibility service -->
-    <string name="accessibility_service_label">XploVoice App Control</string>
-    <string name="accessibility_service_description">Lets XploVoice operate other apps on screen (Facebook, Gmail, etc.) when you ask it to, exactly as you would yourself. Only acts on your commands — never on its own.</string>
-
     <!-- Errors -->
     <string name="error_no_contact_found">No contact named \"%1$s\" found.</string>
     <string name="error_multiple_contacts">Multiple contacts named \"%1$s\". Which one?</string>
@@ -120,3 +110,4 @@
     <string name="error_no_internet">No internet connection.</string>
     <string name="error_model_blocked">That model is not available on your plan. Trying another…</string>
 </resources>
+

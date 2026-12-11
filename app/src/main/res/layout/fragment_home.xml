@@ -144,7 +144,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:text="Try “call Ali”, “remind me at 6”, or “open YouTube”. You’ll review actions before they happen."
+                        android:text="Try “open YouTube”, “search Google for xplosole.com”, or “remind me to stretch in 10 minutes”. Review actions before they happen."
                         android:textAppearance="@style/TextAppearance.XploVoice.Caption"
                         android:textSize="14sp"
                         android:lineSpacingMultiplier="1.2" />

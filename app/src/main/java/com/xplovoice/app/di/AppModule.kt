@@ -58,11 +58,12 @@ object AppModule {
     @Provides @Singleton
     fun provideDatabase(@ApplicationContext ctx: Context): XploDatabase =
         Room.databaseBuilder(ctx, XploDatabase::class.java, "xplovoice.db")
+            .addMigrations(XploDatabase.MIGRATION_1_2)
             .build()
 
     @Provides fun provideScheduledCallDao(db: XploDatabase) = db.scheduledCallDao()
     @Provides fun provideCallRecordDao(db: XploDatabase)    = db.callRecordDao()
     @Provides fun provideMemoryDao(db: XploDatabase)        = db.memoryDao()
-    @Provides fun provideSkillDao(db: XploDatabase)         = db.skillDao()
     @Provides fun provideImprovementLogDao(db: XploDatabase)= db.improvementLogDao()
 }
+

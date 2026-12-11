@@ -1,7 +1,6 @@
 package com.xplovoice.app.ui.settings
 
 import android.os.Bundle
-import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -62,9 +61,6 @@ class SettingsFragment : Fragment() {
                 data = Uri.fromParts("package", requireContext().packageName, null)
             })
         }
-        binding.btnAccessibilitySettings.setOnClickListener {
-            openSettings(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-        }
         binding.btnNotificationSettings.setOnClickListener {
             val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(
@@ -113,11 +109,29 @@ class SettingsFragment : Fragment() {
                 Toast.makeText(requireContext(), getString(R.string.settings_key_save_failed), Toast.LENGTH_LONG).show()
             }
         }
+        binding.btnClearKeys.setOnClickListener {
+            androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                .setTitle("Remove saved API keys?")
+                .setMessage("Voice commands that need AI and Deepgram voice chat will stop working until you add keys again.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Remove keys") { _, _ ->
+                    try {
+                        viewModel.clearKeys()
+                        refreshApiKeyStatus()
+                        Toast.makeText(requireContext(), "Saved keys removed.", Toast.LENGTH_SHORT).show()
+                    } catch (_: Exception) {
+                        Toast.makeText(requireContext(), "Could not remove saved keys. Please try again.", Toast.LENGTH_LONG).show()
+                    }
+                }
+                .show()
+        }
 
         // Default dialer
         binding.btnSetDefaultDialer.setOnClickListener {
             try {
-                executor.openDefaultDialerSettings()
+                if (!executor.openDefaultDialerSettings()) {
+                    Toast.makeText(requireContext(), "Default phone app settings are not available on this device.", Toast.LENGTH_SHORT).show()
+                }
             } catch (_: Exception) {
                 Toast.makeText(requireContext(), "Could not open the default phone app setting.", Toast.LENGTH_SHORT).show()
             }
@@ -155,10 +169,14 @@ class SettingsFragment : Fragment() {
 
         // Memory & Corrections navigation
         binding.btnViewMemory.setOnClickListener {
-            findNavController().navigate(R.id.learnFragment)
+            findNavController().navigate(R.id.learnFragment, Bundle().apply {
+                putInt(com.xplovoice.app.ui.learn.LearnFragment.ARG_INITIAL_TAB, 0)
+            })
         }
         binding.btnViewCorrections.setOnClickListener {
-            findNavController().navigate(R.id.learnFragment)
+            findNavController().navigate(R.id.learnFragment, Bundle().apply {
+                putInt(com.xplovoice.app.ui.learn.LearnFragment.ARG_INITIAL_TAB, 1)
+            })
         }
     }
 
@@ -188,15 +206,6 @@ class SettingsFragment : Fragment() {
         ) == android.content.pm.PackageManager.PERMISSION_GRANTED
         val telecom = context.getSystemService(android.telecom.TelecomManager::class.java)
         val dialer = telecom?.defaultDialerPackage == context.packageName
-        val accessibilitySetting = Settings.Secure.getString(
-            context.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
-        ).orEmpty()
-        val accessibilityComponent = ComponentName(
-            context, com.xplovoice.app.service.XploAccessibilityService::class.java
-        ).flattenToString()
-        val accessibility = accessibilitySetting.split(':').any {
-            it.equals(accessibilityComponent, ignoreCase = true)
-        }
         val exactAlarms = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
             context.getSystemService(android.app.AlarmManager::class.java)?.canScheduleExactAlarms() == true
         val status = { allowed: Boolean -> if (allowed) "On" else "Off" }
@@ -205,7 +214,6 @@ class SettingsFragment : Fragment() {
             "Contacts · ${status(granted(android.Manifest.permission.READ_CONTACTS))}",
             "Phone calls · ${status(granted(android.Manifest.permission.CALL_PHONE))}",
             "Notifications · ${status(NotificationManagerCompat.from(context).areNotificationsEnabled())}",
-            "Accessibility · ${status(accessibility)}",
             "Exact alarms · ${status(exactAlarms)}",
             "Default phone app · ${status(dialer)}",
             "Wake word · ${status(context.getSharedPreferences(WakeWordService.PREFS_NAME, 0)
@@ -283,3 +291,4 @@ class SettingsFragment : Fragment() {
         }
     }
 }
+
