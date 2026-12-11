@@ -41,7 +41,7 @@ No API keys belong in source control. The app has no server, account system, ana
 | Gradle | 9.8.1 |
 | Kotlin | 2.5.0 |
 | KSP | 2.3.15 |
-| Compile / target SDK | 36.1 / 36 |
+| Compile / target SDK | 37.2 / 36 |
 | Minimum SDK | 26 |
 | AndroidX Core | 1.18.0 |
 | AppCompat | 1.8.0 |
