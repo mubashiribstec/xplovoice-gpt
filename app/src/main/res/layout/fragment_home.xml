@@ -1,0 +1,233 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/color_background">
+
+    <ImageView
+        android:id="@+id/iv_app_logo"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_marginStart="@dimen/spacing_lg"
+        android:layout_marginTop="20dp"
+        android:background="@drawable/bg_logo_tile"
+        android:padding="3dp"
+        android:contentDescription="@string/app_name"
+        android:src="@drawable/ic_launcher_foreground"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <TextView
+        android:id="@+id/tv_brand_name"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="10dp"
+        android:text="XploVoice"
+        android:textAppearance="@style/TextAppearance.XploVoice.Body"
+        android:textStyle="bold"
+        app:layout_constraintBottom_toBottomOf="@id/iv_app_logo"
+        app:layout_constraintStart_toEndOf="@id/iv_app_logo"
+        app:layout_constraintTop_toTopOf="@id/iv_app_logo" />
+
+    <!-- Settings icon — top right -->
+    <ImageButton
+        android:id="@+id/btn_settings"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginTop="@dimen/spacing_md"
+        android:layout_marginEnd="@dimen/spacing_md"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="Settings"
+        android:src="@drawable/ic_settings"
+        android:tint="@color/color_on_background"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <!-- Greeting — top of screen -->
+    <TextView
+        android:id="@+id/tv_greeting"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/spacing_lg"
+        android:layout_marginTop="78dp"
+        android:layout_marginEnd="56dp"
+        android:textAppearance="@style/TextAppearance.XploVoice.Heading"
+        android:textSize="30sp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        tools:text="Good morning" />
+
+    <!-- Subtitle -->
+    <TextView
+        android:id="@+id/tv_subtitle"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/spacing_lg"
+        android:layout_marginTop="@dimen/spacing_xs"
+        android:layout_marginEnd="@dimen/spacing_lg"
+        android:textAppearance="@style/TextAppearance.XploVoice.Body"
+        android:textColor="@color/color_text_secondary"
+        android:textSize="15sp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/tv_greeting"
+        tools:text="Tap the mic and speak a command" />
+
+    <!-- Scrollable result area between greeting and mic — constrained so it never overlaps mic -->
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/scroll_result"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:layout_marginStart="@dimen/spacing_lg"
+        android:layout_marginTop="@dimen/spacing_lg"
+        android:layout_marginEnd="@dimen/spacing_lg"
+        android:layout_marginBottom="@dimen/spacing_md"
+        android:fillViewport="false"
+        app:layout_constraintBottom_toTopOf="@id/mic_container"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/tv_subtitle">
+
+        <!-- Result card -->
+        <androidx.cardview.widget.CardView
+            android:id="@+id/card_welcome"
+            style="@style/Widget.XploVoice.CardView"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="@dimen/spacing_md"
+            app:cardCornerRadius="22dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="20dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="YOUR PHONE, IN YOUR VOICE"
+                    android:textColor="@color/color_primary"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:letterSpacing="0.12" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="What can I help you do?"
+                    android:textAppearance="@style/TextAppearance.XploVoice.Heading"
+                    android:textSize="20sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:text="Try “call Ali”, “remind me at 6”, or “open YouTube”. You’ll review actions before they happen."
+                    android:textAppearance="@style/TextAppearance.XploVoice.Caption"
+                    android:textSize="14sp"
+                    android:lineSpacingMultiplier="1.2" />
+            </LinearLayout>
+        </androidx.cardview.widget.CardView>
+
+        <androidx.cardview.widget.CardView
+            android:id="@+id/card_result"
+            style="@style/Widget.XploVoice.CardView"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="@dimen/spacing_md">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <TextView
+                        android:id="@+id/tv_result_label"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Result"
+                        android:textAppearance="@style/TextAppearance.XploVoice.Caption"
+                        android:textAllCaps="true"
+                        android:letterSpacing="0.1" />
+
+                    <!-- Tap-to-dismiss hint -->
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="tap to dismiss"
+                        android:textSize="11sp"
+                        android:textColor="@color/color_text_secondary"
+                        android:alpha="0.6" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tv_result_text"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_sm"
+                    android:textAppearance="@style/TextAppearance.XploVoice.Body"
+                    android:lineSpacingMultiplier="1.4"
+                    tools:text="Result text appears here" />
+            </LinearLayout>
+        </androidx.cardview.widget.CardView>
+    </androidx.core.widget.NestedScrollView>
+
+    <!-- Mic button — lower thumb zone, constrained above status label -->
+    <FrameLayout
+        android:id="@+id/mic_container"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/spacing_lg"
+        app:layout_constraintBottom_toTopOf="@id/tv_mic_status"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <!-- Ripple ring (shown when listening) -->
+        <View
+            android:id="@+id/mic_ripple"
+            android:layout_width="@dimen/mic_ripple_size"
+            android:layout_height="@dimen/mic_ripple_size"
+            android:layout_gravity="center"
+            android:alpha="0"
+            android:background="@drawable/bg_mic_ripple" />
+
+        <ImageButton
+            android:id="@+id/btn_mic"
+            android:layout_width="@dimen/mic_button_size"
+            android:layout_height="@dimen/mic_button_size"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_mic_button"
+            android:contentDescription="@string/tap_to_speak"
+            android:src="@drawable/ic_mic"
+            android:tint="#FFFFFF"
+            android:elevation="8dp" />
+    </FrameLayout>
+
+    <!-- Status label — anchored to bottom, above nav bar -->
+    <TextView
+        android:id="@+id/tv_mic_status"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/spacing_xl"
+        android:text="@string/tap_to_speak"
+        android:textAppearance="@style/TextAppearance.XploVoice.Caption"
+        android:textSize="13sp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

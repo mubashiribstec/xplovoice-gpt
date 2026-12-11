@@ -1,0 +1,222 @@
+package com.xplovoice.app.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.xplovoice.app.api.LlmBrain
+import com.xplovoice.app.data.local.KeyStore
+import com.xplovoice.app.data.repository.MemoryRepository
+import com.xplovoice.app.data.repository.ScheduleRepository
+import com.xplovoice.app.model.VoiceAction
+import com.xplovoice.app.util.ContactResolver
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+sealed class HomeUiState {
+    object Idle : HomeUiState()
+    object Listening : HomeUiState()
+    object Processing : HomeUiState()
+    data class RequestContactsPermission(val command: String) : HomeUiState()
+    data class AwaitingConfirmation(val action: VoiceAction, val spokenHint: String) : HomeUiState()
+    data class ShowResult(val text: String) : HomeUiState()
+    data class Error(val message: String) : HomeUiState()
+}
+
+@HiltViewModel
+class HomeViewModel @Inject constructor(
+    private val brain: LlmBrain,
+    private val contactResolver: ContactResolver,
+    private val keyStore: KeyStore,
+    private val scheduleRepo: ScheduleRepository,
+    private val memoryRepo: MemoryRepository
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow<HomeUiState>(HomeUiState.Idle)
+    val uiState: StateFlow<HomeUiState> = _uiState
+
+    /** Called when the speech recogniser returns a transcript */
+    fun onTranscript(text: String) {
+        viewModelScope.launch {
+            if (text.length > MAX_COMMAND_LENGTH) {
+                _uiState.value = HomeUiState.Error("That request is too long. Please try a shorter command.")
+                return@launch
+            }
+            _uiState.value = HomeUiState.Processing
+            try {
+                processCommand(text)
+            } catch (_: Exception) {
+                _uiState.value = HomeUiState.Error("I couldn't complete that request. Please try again.")
+            }
+        }
+    }
+
+    private suspend fun processCommand(command: String) {
+        if (command.isBlank()) {
+            _uiState.value = HomeUiState.ShowResult("I didn't catch that. Please try again.")
+            return
+        }
+
+        // Warn about specific missing keys before hitting APIs
+        if (!keyStore.hasVercelKey() && !keyStore.hasGeminiKey()) {
+            _uiState.value = HomeUiState.Error(
+                "No command service keys set.\nGo to Settings → API Keys and add your Vercel AI Gateway or Gemini key."
+            )
+            return
+        }
+
+        val action = brain.understand(command)
+
+        when (action) {
+            is VoiceAction.Call -> {
+                // Resolve contact if phone number is blank
+                val resolved = if (action.phoneNumber.isBlank()) {
+                    contactResolver.resolve(action.contactName)
+                } else null
+
+                when {
+                    resolved is com.xplovoice.app.util.ContactResult.PermissionRequired -> {
+                        _uiState.value = HomeUiState.RequestContactsPermission(command)
+                    }
+                    resolved == null -> {
+                        // LLM gave us a number — ask to confirm
+                        _uiState.value = HomeUiState.AwaitingConfirmation(
+                            action,
+                            "Call ${action.contactName} at ${action.phoneNumber}?"
+                        )
+                    }
+                    resolved is com.xplovoice.app.util.ContactResult.Found -> {
+                        val full = action.copy(phoneNumber = resolved.contact.phoneNumber)
+                        _uiState.value = HomeUiState.AwaitingConfirmation(
+                            full,
+                            "Call ${resolved.contact.name} at ${resolved.contact.phoneNumber}?"
+                        )
+                    }
+                    resolved is com.xplovoice.app.util.ContactResult.Multiple -> {
+                        _uiState.value = HomeUiState.Error(
+                            "Multiple contacts named \"${action.contactName}\":\n" +
+                            resolved.contacts.joinToString("\n") { "• ${it.name} ${it.phoneNumber}" } +
+                            "\nSay the full name to pick one."
+                        )
+                    }
+                    resolved is com.xplovoice.app.util.ContactResult.NotFound -> {
+                        _uiState.value = HomeUiState.Error("No contact named \"${action.contactName}\" found.")
+                        memoryRepo.logFailure(command, "failed:contact_not_found")
+                    }
+                }
+            }
+            is VoiceAction.ScheduleCall -> {
+                if (action.timeMs <= System.currentTimeMillis()) {
+                    _uiState.value = HomeUiState.Error("That time has already passed. Please choose a future time.")
+                    return
+                }
+                val resolved = if (action.phoneNumber.isBlank()) {
+                    contactResolver.resolve(action.contactName)
+                } else null
+                val phoneNumber = when (resolved) {
+                    is com.xplovoice.app.util.ContactResult.PermissionRequired -> {
+                        _uiState.value = HomeUiState.RequestContactsPermission(command)
+                        return
+                    }
+                    is com.xplovoice.app.util.ContactResult.Found -> resolved.contact.phoneNumber
+                    is com.xplovoice.app.util.ContactResult.NotFound -> {
+                        _uiState.value = HomeUiState.Error("No contact named \"${action.contactName}\" found.")
+                        memoryRepo.logFailure(command, "failed:contact_not_found")
+                        return
+                    }
+                    is com.xplovoice.app.util.ContactResult.Multiple -> {
+                        _uiState.value = HomeUiState.Error(
+                            "Multiple contacts named \"${action.contactName}\":\n" +
+                            resolved.contacts.joinToString("\n") { "• ${it.name} ${it.phoneNumber}" } +
+                            "\nSay the full name to pick one."
+                        )
+                        return
+                    }
+                    null -> action.phoneNumber
+                }
+                val full = action.copy(phoneNumber = phoneNumber)
+                val timeStr = java.text.SimpleDateFormat("EEE dd MMM 'at' HH:mm",
+                    java.util.Locale.getDefault()).format(java.util.Date(action.timeMs))
+                _uiState.value = HomeUiState.AwaitingConfirmation(
+                    full,
+                    "Schedule call to ${action.contactName} on $timeStr for \"${action.purpose}\"?"
+                )
+            }
+            is VoiceAction.Remind -> if (action.timeMs <= System.currentTimeMillis()) {
+                _uiState.value = HomeUiState.Error("That reminder time has already passed. Please choose a future time.")
+            } else {
+                _uiState.value = HomeUiState.AwaitingConfirmation(action, describeAction(action))
+            }
+            is VoiceAction.PostVideo -> {
+                _uiState.value = HomeUiState.Error("Video posting controls are not available yet.")
+            }
+            is VoiceAction.CheckEmail -> {
+                _uiState.value = HomeUiState.Error("Email reading controls are not available yet.")
+            }
+            is VoiceAction.Unclear -> {
+                _uiState.value = HomeUiState.ShowResult(action.clarifyingQuestion)
+            }
+            is VoiceAction.MissingKey -> {
+                _uiState.value = HomeUiState.Error(action.instructions)
+            }
+            else -> {
+                // Supported app, web, and reminder actions are confirmed in the fragment.
+                _uiState.value = HomeUiState.AwaitingConfirmation(action, describeAction(action))
+            }
+        }
+    }
+
+    /** User confirmed the action — execute it */
+    fun onConfirmed(action: VoiceAction) {
+        _uiState.value = HomeUiState.Processing
+        viewModelScope.launch {
+            when (action) {
+                is VoiceAction.ScheduleCall -> {
+                    try {
+                        scheduleRepo.schedule(
+                            action.contactName, action.phoneNumber, action.timeMs, action.purpose
+                        )
+                        _uiState.value = HomeUiState.ShowResult(
+                            "Call to ${action.contactName} scheduled."
+                        )
+                    } catch (_: Exception) {
+                        _uiState.value = HomeUiState.Error("I couldn't schedule that call. Check the time and try again.")
+                    }
+                }
+                else -> {
+                    // The fragment performs these actions and reports failures directly.
+                    // Do not claim success before the system confirms the action.
+                    _uiState.value = HomeUiState.Idle
+                }
+            }
+        }
+    }
+
+    fun onCancelled() {
+        _uiState.value = HomeUiState.Idle
+    }
+
+    fun reset() { _uiState.value = HomeUiState.Idle }
+
+    /** Called by the fragment when SpeechRecognizer is ready */
+    fun setListening() { _uiState.value = HomeUiState.Listening }
+
+    /** Called by the fragment when speech ended and we're waiting for results */
+    fun setProcessing() { _uiState.value = HomeUiState.Processing }
+
+    /** Called by the fragment for inline speech errors */
+    fun showError(message: String) { _uiState.value = HomeUiState.Error(message) }
+
+    private fun describeAction(a: VoiceAction): String = when (a) {
+        is VoiceAction.OpenApp   -> "Open ${a.appLabel}?"
+        is VoiceAction.OpenUrl   -> "Open ${a.url}?"
+        is VoiceAction.Search    -> "Search Google for \"${a.query}\"?"
+        is VoiceAction.Remind    -> "Set a reminder: \"${a.message}\"?"
+        else -> "Do this?"
+    }
+
+    private companion object {
+        const val MAX_COMMAND_LENGTH = 1_000
+    }
+}

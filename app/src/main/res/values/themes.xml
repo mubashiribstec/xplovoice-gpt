@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.XploVoice" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/color_primary</item>
+        <item name="colorPrimaryVariant">@color/color_primary_variant</item>
+        <item name="colorOnPrimary">@color/color_on_primary</item>
+        <item name="colorSecondary">@color/color_secondary</item>
+        <item name="colorOnSecondary">@color/color_on_primary</item>
+        <item name="android:colorBackground">@color/color_background</item>
+        <item name="colorSurface">@color/color_surface</item>
+        <item name="colorOnSurface">@color/color_on_surface</item>
+        <item name="colorError">@color/color_error</item>
+        <item name="android:statusBarColor">@color/color_background</item>
+        <item name="android:navigationBarColor">@color/color_surface</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+
+    <style name="Theme.XploVoice.BottomSheet" parent="Theme.Material3.DayNight.BottomSheetDialog">
+        <item name="colorPrimary">@color/color_primary</item>
+        <item name="colorSurface">@color/color_surface</item>
+        <item name="colorOnSurface">@color/color_on_surface</item>
+    </style>
+
+    <style name="Widget.XploVoice.MicButton" parent="Widget.Material3.Button.IconButton">
+        <item name="android:background">@drawable/bg_mic_button</item>
+        <item name="android:elevation">8dp</item>
+    </style>
+
+    <style name="Widget.XploVoice.CardView" parent="Widget.Material3.CardView.Elevated">
+        <item name="cardCornerRadius">16dp</item>
+        <item name="cardElevation">2dp</item>
+        <item name="cardBackgroundColor">@color/color_surface</item>
+    </style>
+
+    <style name="TextAppearance.XploVoice.Heading" parent="TextAppearance.Material3.HeadlineMedium">
+        <item name="android:textColor">@color/color_on_background</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+
+    <style name="TextAppearance.XploVoice.Body" parent="TextAppearance.Material3.BodyLarge">
+        <item name="android:textColor">@color/color_on_background</item>
+    </style>
+
+    <style name="TextAppearance.XploVoice.Caption" parent="TextAppearance.Material3.BodySmall">
+        <item name="android:textColor">@color/color_text_secondary</item>
+    </style>
+</resources>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark mode overrides -->
+    <color name="color_primary">#A49AFF</color>
+    <color name="color_primary_variant">#8479F3</color>
+    <!-- IMPORTANT: slate-900 text on indigo-400 fill = 5.98:1 contrast -->
+    <color name="color_on_primary">#0F172A</color>
+    <color name="color_secondary">#DB78E4</color>
+    <color name="color_background">#0C0B1C</color>
+    <color name="color_surface">#17162B</color>
+    <color name="color_on_background">#F7F5FF</color>
+    <color name="color_on_surface">#F7F5FF</color>
+    <color name="color_text_secondary">#B2AFC9</color>
+    <color name="color_divider">#302E49</color>
+    <color name="color_error">#F87171</color>
+    <color name="color_success">#4ADE80</color>
+    <color name="color_warning">#FCD34D</color>
+
+    <color name="mic_idle">#A49AFF</color>
+    <color name="mic_listening">#DB78E4</color>
+    <color name="mic_processing">#8479F3</color>
+
+    <color name="nav_selected">#B5ADFF</color>
+    <color name="nav_unselected">#85819F</color>
+</resources>

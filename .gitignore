@@ -1,0 +1,19 @@
+# Android
+*.iml
+.gradle/
+local.properties
+.idea/
+.DS_Store
+build/
+captures/
+app/build/
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# NEVER commit API keys or secrets
+*.env
+local.properties
+secrets.properties
+api_keys.properties

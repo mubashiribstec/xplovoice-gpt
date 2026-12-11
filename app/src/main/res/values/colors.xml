@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand: Indigo/Slate palette -->
+    <color name="indigo_600">#4F46E5</color>
+    <color name="indigo_400">#818CF8</color>
+    <color name="indigo_500">#6366F1</color>
+    <color name="indigo_700">#4338CA</color>
+    <color name="indigo_900">#312E81</color>
+
+    <!-- Cyan accent — ONLY on live/active state -->
+    <color name="cyan_400">#22D3EE</color>
+    <color name="cyan_500">#06B6D4</color>
+
+    <!-- Slate -->
+    <color name="slate_50">#F8FAFC</color>
+    <color name="slate_100">#F1F5F9</color>
+    <color name="slate_200">#E2E8F0</color>
+    <color name="slate_300">#CBD5E1</color>
+    <color name="slate_400">#94A3B8</color>
+    <color name="slate_500">#64748B</color>
+    <color name="slate_700">#334155</color>
+    <color name="slate_800">#1E293B</color>
+    <color name="slate_900">#0F172A</color>
+    <color name="slate_950">#020617</color>
+
+    <!-- Semantic light -->
+    <color name="color_primary">#5145D9</color>
+    <color name="color_primary_variant">#4034BD</color>
+    <color name="color_on_primary">#FFFFFF</color>
+    <color name="color_secondary">#BE35C7</color>
+    <color name="color_background">#F5F5FC</color>
+    <color name="color_surface">#FFFFFF</color>
+    <color name="color_on_background">#16152D</color>
+    <color name="color_on_surface">#16152D</color>
+    <color name="color_text_secondary">#66657D</color>
+    <color name="color_divider">#E4E2F0</color>
+    <color name="color_error">#EF4444</color>
+    <color name="color_success">#22C55E</color>
+    <color name="color_warning">#F59E0B</color>
+
+    <!-- Mic button colors -->
+    <color name="mic_idle">#5145D9</color>
+    <color name="mic_listening">#BE35C7</color>
+    <color name="mic_processing">#8175EB</color>
+
+    <!-- Bottom nav -->
+    <color name="nav_selected">#5145D9</color>
+    <color name="nav_unselected">#85839B</color>
+
+    <!-- Widget background -->
+    <color name="widget_bg">#5145D9</color>
+    <color name="notification_bg">#0E0C51</color>
+</resources>

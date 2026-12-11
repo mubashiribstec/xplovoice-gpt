@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">XploVoice</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_schedule">Schedule</string>
+    <string name="nav_history">History</string>
+    <string name="nav_learn">Learn</string>
+
+    <!-- Home screen -->
+    <string name="tap_to_speak">Tap to speak</string>
+    <string name="listening">Listening…</string>
+    <string name="processing">Processing…</string>
+    <string name="tap_to_stop">Tap to stop</string>
+    <string name="greeting_morning">Good morning</string>
+    <string name="greeting_afternoon">Good afternoon</string>
+    <string name="greeting_evening">Good evening</string>
+
+    <!-- Confirm sheet -->
+    <string name="confirm_call_title">Call %1$s?</string>
+    <string name="confirm_call_body">Number: %1$s</string>
+    <string name="confirm_schedule_title">Schedule call to %1$s?</string>
+    <string name="confirm_schedule_body">Time: %1$s\nPurpose: %2$s</string>
+    <string name="confirm_post_title">Post this video?</string>
+    <string name="confirm_send_title">Send this message?</string>
+    <string name="confirm_yes">Yes, go ahead</string>
+    <string name="confirm_no">Cancel</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_api_keys">API Keys</string>
+    <string name="settings_vercel_key">Vercel AI Gateway Key</string>
+    <string name="settings_vercel_hint">Paste your Vercel key here</string>
+    <string name="settings_gemini_key">Google Gemini API Key</string>
+    <string name="settings_gemini_hint">Paste your Gemini key here</string>
+    <string name="settings_key_saved">Key saved</string>
+    <string name="settings_key_save_failed">Save failed — try again</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">System default</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_language">Voice language</string>
+    <string name="settings_default_dialer">Set as default phone app</string>
+    <string name="settings_default_dialer_body">Lets XploVoice show and control carrier calls. You can switch back to your stock phone app any time in Android Settings.</string>
+    <string name="settings_set_default">Set as default</string>
+    <string name="settings_already_default">Already the default dialer</string>
+    <string name="settings_memory_title">Memory</string>
+    <string name="settings_memory_view">View all memories</string>
+    <string name="settings_corrections">Corrections</string>
+    <string name="settings_battery_opt">Battery optimisation</string>
+    <string name="settings_battery_opt_body">Allow XploVoice to run scheduled calls reliably.</string>
+    <string name="settings_battery_allow">Allow</string>
+
+    <!-- Missing key messages -->
+    <string name="missing_vercel_key">Vercel key is missing. Go to Settings → API Keys to add it.</string>
+    <string name="missing_gemini_key">Gemini key is missing. Go to Settings → API Keys to add it.</string>
+    <string name="api_unreachable">Could not reach %1$s. Check your connection.</string>
+
+    <!-- Call screen -->
+    <string name="call_connecting">Connecting…</string>
+    <string name="call_active">Call active</string>
+    <string name="call_ended">Call ended</string>
+    <string name="call_record_saved">Call details saved</string>
+    <string name="call_end_button">End call</string>
+    <string name="call_take_over">Take over call</string>
+    <string name="call_purpose_hint">What is the purpose of this call?</string>
+    <string name="call_purpose_placeholder">e.g. Schedule a meeting for next Tuesday</string>
+
+    <!-- Scheduled calls -->
+    <string name="schedule_title">Scheduled Calls</string>
+    <string name="schedule_empty">No scheduled calls yet.\nTap the mic and say \"call Ali tomorrow at 5\".</string>
+    <string name="schedule_cancel">Cancel</string>
+    <string name="schedule_missed">Missed call — %1$s was unreachable</string>
+
+    <!-- History -->
+    <string name="history_title">History</string>
+    <string name="history_empty">No call history yet.</string>
+    <string name="history_view_transcript">View transcript</string>
+
+    <!-- Learn / Skills -->
+    <string name="learn_title">Learn</string>
+    <string name="learn_skills">Skills</string>
+    <string name="learn_corrections">Corrections</string>
+    <string name="learn_improvement_log">Improvement log</string>
+    <string name="learn_add_skill">Teach a new skill</string>
+    <string name="learn_skill_hint">Say \"teach me a new skill\" to start</string>
+    <string name="learn_delete_confirm">Delete this? It cannot be undone.</string>
+    <string name="learn_delete">Delete</string>
+
+    <!-- Notifications -->
+    <string name="notification_channel_reminder">Reminders</string>
+    <string name="notification_tap_to_speak">Tap to speak a command</string>
+
+    <!-- Onboarding -->
+    <string name="onboard_title">Welcome to XploVoice</string>
+    <string name="onboard_body">Your voice assistant. Tap the mic and speak.\n\nSet XploVoice as your default phone app if you want it to show and control carrier calls. You can switch back any time.</string>
+    <string name="onboard_got_it">Got it</string>
+
+    <!-- Accessibility service -->
+    <string name="accessibility_service_label">XploVoice App Control</string>
+    <string name="accessibility_service_description">Lets XploVoice operate other apps on screen (Facebook, Gmail, etc.) when you ask it to, exactly as you would yourself. Only acts on your commands — never on its own.</string>
+
+    <!-- Errors -->
+    <string name="error_no_contact_found">No contact named \"%1$s\" found.</string>
+    <string name="error_multiple_contacts">Multiple contacts named \"%1$s\". Which one?</string>
+    <string name="error_unclear_command">I did not understand that. Could you say it differently?</string>
+    <string name="error_generic">Something went wrong. Please try again.</string>
+    <string name="error_no_internet">No internet connection.</string>
+    <string name="error_model_blocked">That model is not available on your plan. Trying another…</string>
+</resources>
