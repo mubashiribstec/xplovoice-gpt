@@ -1,15 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <path android:pathData="M27,29 L48,49 L53,54 L48,60 L27,80 L34,86 L54,66 L60,60 L65,66 L86,86 L92,80 L72,60 L66,54 L72,48 L92,28 L86,22 L65,42 L60,48 L54,42 L34,22 Z">
-        <aapt:attr name="android:fillColor">
-            <gradient android:startColor="#1685E7" android:endColor="#BD27C8" android:angle="0" />
-        </aapt:attr>
-    </path>
-    <path android:fillColor="#BD27C8" android:pathData="M48,45 L56,53 L48,61 L40,53 Z M64,45 L72,53 L64,61 L56,53 Z" />
-    <path android:fillColor="#FFFFFF" android:pathData="M28,51h5v4h-5z M37,47h5v12h-5z M46,42h5v22h-5z M55,38h5v30h-5z M64,42h5v22h-5z M73,47h5v12h-5z M82,51h5v4h-5z" />
-</vector>
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@drawable/xplovoice_icon_foreground"
+    android:gravity="center" />

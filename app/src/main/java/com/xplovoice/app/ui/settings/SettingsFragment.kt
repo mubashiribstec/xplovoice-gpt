@@ -6,17 +6,20 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.speech.SpeechRecognizer
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
 import com.xplovoice.app.R
+import com.xplovoice.app.service.WakeWordService
 import com.xplovoice.app.databinding.FragmentSettingsBinding
 import com.xplovoice.app.util.CommandExecutor
 import com.xplovoice.app.viewmodel.SettingsViewModel
@@ -31,6 +34,13 @@ class SettingsFragment : Fragment() {
     private val viewModel: SettingsViewModel by viewModels()
 
     @Inject lateinit var executor: CommandExecutor
+    private var updatingWakeSwitch = false
+
+    private val wakeWordPermissions = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { results ->
+        if (results.values.all { it }) startWakeWordService() else disableWakeWord()
+    }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, state: Bundle?): View {
         _binding = FragmentSettingsBinding.inflate(inflater, container, false)
@@ -39,6 +49,13 @@ class SettingsFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         binding.btnBack.setOnClickListener { findNavController().popBackStack() }
+        binding.switchWakeWord.isChecked = requireContext()
+            .getSharedPreferences(WakeWordService.PREFS_NAME, 0)
+            .getBoolean(WakeWordService.PREF_WAKE_ACTIVE, false)
+        binding.switchWakeWord.setOnCheckedChangeListener { _, checked ->
+            if (updatingWakeSwitch) return@setOnCheckedChangeListener
+            if (checked) enableWakeWord() else disableWakeWord()
+        }
 
         binding.btnManagePermissions.setOnClickListener {
             openSettings(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
@@ -75,16 +92,19 @@ class SettingsFragment : Fragment() {
         binding.btnSaveKeys.setOnClickListener {
             val vercel   = binding.etVercel.text?.toString()?.trim() ?: ""
             val gemini   = binding.etGemini.text?.toString()?.trim() ?: ""
+            val deepgram = binding.etDeepgram.text?.toString()?.trim() ?: ""
 
             try {
                 var saved = false
                 if (vercel.isNotBlank())   { viewModel.saveVercelKey(vercel); saved = true }
                 if (gemini.isNotBlank())   { viewModel.saveGeminiKey(gemini); saved = true }
+                if (deepgram.isNotBlank()) { viewModel.saveDeepgramKey(deepgram); saved = true }
 
                 if (saved) {
                     Toast.makeText(requireContext(), getString(R.string.settings_key_saved), Toast.LENGTH_SHORT).show()
                     binding.etVercel.text?.clear()
                     binding.etGemini.text?.clear()
+                    binding.etDeepgram.text?.clear()
                     refreshApiKeyStatus()
                 } else {
                     Toast.makeText(requireContext(), "Paste a key first.", Toast.LENGTH_SHORT).show()
@@ -152,11 +172,13 @@ class SettingsFragment : Fragment() {
         if (_binding != null) {
             refreshAccessSummary()
             refreshApiKeyStatus()
+            setWakeSwitch(requireContext().getSharedPreferences(WakeWordService.PREFS_NAME, 0)
+                .getBoolean(WakeWordService.PREF_WAKE_ACTIVE, false))
         }
     }
 
     private fun refreshApiKeyStatus() {
-        binding.tvApiKeyStatus.text = "Vercel AI Gateway · ${if (viewModel.hasVercelKey()) "Ready" else "Not set"}\nGoogle Gemini · ${if (viewModel.hasGeminiKey()) "Ready" else "Not set"}"
+        binding.tvApiKeyStatus.text = "Vercel AI Gateway · ${if (viewModel.hasVercelKey()) "Ready" else "Not set"}\nGoogle Gemini · ${if (viewModel.hasGeminiKey()) "Ready" else "Not set"}\nDeepgram voice chat · ${if (viewModel.hasDeepgramKey()) "Ready" else "Not set"}"
     }
 
     private fun refreshAccessSummary() {
@@ -185,8 +207,72 @@ class SettingsFragment : Fragment() {
             "Notifications · ${status(NotificationManagerCompat.from(context).areNotificationsEnabled())}",
             "Accessibility · ${status(accessibility)}",
             "Exact alarms · ${status(exactAlarms)}",
-            "Default phone app · ${status(dialer)}"
+            "Default phone app · ${status(dialer)}",
+            "Wake word · ${status(context.getSharedPreferences(WakeWordService.PREFS_NAME, 0)
+                .getBoolean(WakeWordService.PREF_WAKE_ACTIVE, false))}"
         ).joinToString("\n")
+    }
+
+    private fun enableWakeWord() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            !SpeechRecognizer.isOnDeviceRecognitionAvailable(requireContext())
+        ) {
+            setWakeSwitch(false)
+            Toast.makeText(
+                requireContext(),
+                "Wake word needs Android 12 or later with on-device speech recognition. Tap the mic for regular voice commands.",
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
+        val context = requireContext()
+        val permissions = buildList {
+            if (ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) !=
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+            ) add(android.Manifest.permission.RECORD_AUDIO)
+            if (Build.VERSION.SDK_INT >= 33 &&
+                ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) !=
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+            ) add(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+        if (permissions.isNotEmpty()) {
+            wakeWordPermissions.launch(permissions.toTypedArray())
+        } else {
+            startWakeWordService()
+        }
+    }
+
+    private fun startWakeWordService() {
+        val context = requireContext()
+        context.getSharedPreferences(WakeWordService.PREFS_NAME, 0).edit()
+            .putBoolean(WakeWordService.PREF_WAKE_ACTIVE, true)
+            .apply()
+        try {
+            ContextCompat.startForegroundService(
+                context,
+                Intent(context, WakeWordService::class.java).setAction(WakeWordService.ACTION_START)
+            )
+            Toast.makeText(context, "Wake word listening is on. Say “Xplo”.", Toast.LENGTH_SHORT).show()
+        } catch (_: Exception) {
+            disableWakeWord()
+            Toast.makeText(context, "Android could not start wake word listening.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun disableWakeWord() {
+        val context = context ?: return
+        context.getSharedPreferences(WakeWordService.PREFS_NAME, 0).edit()
+            .putBoolean(WakeWordService.PREF_WAKE_ACTIVE, false)
+            .apply()
+        context.stopService(Intent(context, WakeWordService::class.java))
+        setWakeSwitch(false)
+    }
+
+    private fun setWakeSwitch(checked: Boolean) {
+        if (_binding == null) return
+        updatingWakeSwitch = true
+        binding.switchWakeWord.isChecked = checked
+        updatingWakeSwitch = false
     }
 
     private fun openSettings(intent: Intent) {

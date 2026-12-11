@@ -11,13 +11,15 @@ import com.xplovoice.app.util.ContactResolver
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 sealed class HomeUiState {
     object Idle : HomeUiState()
     object Listening : HomeUiState()
-    object Processing : HomeUiState()
+    data class Processing(val transcript: String? = null) : HomeUiState()
     data class RequestContactsPermission(val command: String) : HomeUiState()
     data class AwaitingConfirmation(val action: VoiceAction, val spokenHint: String) : HomeUiState()
     data class ShowResult(val text: String) : HomeUiState()
@@ -35,21 +37,37 @@ class HomeViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow<HomeUiState>(HomeUiState.Idle)
     val uiState: StateFlow<HomeUiState> = _uiState
+    private var processingJob: Job? = null
 
     /** Called when the speech recogniser returns a transcript */
-    fun onTranscript(text: String) {
-        viewModelScope.launch {
+    fun onTranscript(text: String, confidence: Float? = null) {
+        processingJob?.cancel()
+        if (confidence != null && confidence >= 0f && confidence < MIN_TRANSCRIPT_CONFIDENCE) {
+            _uiState.value = HomeUiState.ShowResult(
+                "I only partly caught “$text”. Please try again so I don't act on a guess."
+            )
+            return
+        }
+        processingJob = viewModelScope.launch {
             if (text.length > MAX_COMMAND_LENGTH) {
                 _uiState.value = HomeUiState.Error("That request is too long. Please try a shorter command.")
                 return@launch
             }
-            _uiState.value = HomeUiState.Processing
+            _uiState.value = HomeUiState.Processing(text)
             try {
                 processCommand(text)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (_: Exception) {
                 _uiState.value = HomeUiState.Error("I couldn't complete that request. Please try again.")
             }
         }
+    }
+
+    fun cancelProcessing() {
+        processingJob?.cancel()
+        processingJob = null
+        _uiState.value = HomeUiState.Idle
     }
 
     private suspend fun processCommand(command: String) {
@@ -169,7 +187,7 @@ class HomeViewModel @Inject constructor(
 
     /** User confirmed the action — execute it */
     fun onConfirmed(action: VoiceAction) {
-        _uiState.value = HomeUiState.Processing
+        _uiState.value = HomeUiState.Processing()
         viewModelScope.launch {
             when (action) {
                 is VoiceAction.ScheduleCall -> {
@@ -203,7 +221,7 @@ class HomeViewModel @Inject constructor(
     fun setListening() { _uiState.value = HomeUiState.Listening }
 
     /** Called by the fragment when speech ended and we're waiting for results */
-    fun setProcessing() { _uiState.value = HomeUiState.Processing }
+    fun setProcessing() { _uiState.value = HomeUiState.Processing() }
 
     /** Called by the fragment for inline speech errors */
     fun showError(message: String) { _uiState.value = HomeUiState.Error(message) }
@@ -218,5 +236,6 @@ class HomeViewModel @Inject constructor(
 
     private companion object {
         const val MAX_COMMAND_LENGTH = 1_000
+        const val MIN_TRANSCRIPT_CONFIDENCE = 0.28f
     }
 }

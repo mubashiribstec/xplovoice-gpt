@@ -25,7 +25,10 @@ class TtsHelper @Inject constructor(
     }
 
     fun speak(text: String, onDone: (() -> Unit)? = null) {
-        if (!ready) return
+        if (!ready) {
+            onDone?.invoke()
+            return
+        }
         tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(utteranceId: String?) {}
             override fun onDone(utteranceId: String?)  { onDone?.invoke() }

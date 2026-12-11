@@ -3,7 +3,10 @@ package com.xplovoice.app.ui.home
 import android.Manifest
 import android.animation.ObjectAnimator
 import android.animation.PropertyValuesHolder
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.speech.RecognitionListener
@@ -22,8 +25,11 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import com.xplovoice.app.R
+import com.xplovoice.app.api.DeepgramAgentSession
+import com.xplovoice.app.data.local.KeyStore
 import com.xplovoice.app.databinding.FragmentHomeBinding
 import com.xplovoice.app.model.VoiceAction
+import com.xplovoice.app.service.WakeWordService
 import com.xplovoice.app.util.AlarmScheduler
 import com.xplovoice.app.util.CommandExecutor
 import com.xplovoice.app.util.TtsHelper
@@ -44,6 +50,7 @@ class HomeFragment : Fragment() {
     @Inject lateinit var tts: TtsHelper
     @Inject lateinit var executor: CommandExecutor
     @Inject lateinit var alarmScheduler: AlarmScheduler
+    @Inject lateinit var keyStore: KeyStore
 
     private var recognizer: SpeechRecognizer? = null
     private var rippleAnimator: ObjectAnimator? = null
@@ -52,12 +59,26 @@ class HomeFragment : Fragment() {
     private var pendingContactsCommand: String? = null
     private var contactsRequestInFlight = false
     private var pendingReminder: VoiceAction.Remind? = null
+    private var pendingDeepgramPermission = false
+    private var deepgramAgent: DeepgramAgentSession? = null
+    private var wakeReceiverRegistered = false
+
+    private val wakeWordReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (intent?.action == WakeWordService.ACTION_WAKE_DETECTED) {
+                binding.root.post { startListening() }
+            }
+        }
+    }
 
     // Modern permission request — no deprecated onRequestPermissionsResult
     private val requestAudioPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (granted) startListening()
+        if (granted && pendingDeepgramPermission) {
+            pendingDeepgramPermission = false
+            startDeepgramAgent()
+        } else if (granted) startListening()
         else showError("Microphone permission is needed for voice commands.")
     }
 
@@ -98,6 +119,7 @@ class HomeFragment : Fragment() {
         setGreeting()
 
         binding.btnMic.setOnClickListener { handleMicTap() }
+        binding.btnAgent.setOnClickListener { handleDeepgramTap() }
         binding.btnSettings.setOnClickListener {
             findNavController().navigate(R.id.settingsFragment)
         }
@@ -138,6 +160,7 @@ class HomeFragment : Fragment() {
                 binding.cardWelcome.visibility = View.VISIBLE
                 binding.tvMicStatus.setText(R.string.tap_to_speak)
                 binding.cardResult.visibility = View.GONE
+                resumeWakeWordIfEnabled()
             }
             is HomeUiState.Listening -> {
                 binding.cardWelcome.visibility = View.GONE
@@ -150,6 +173,7 @@ class HomeFragment : Fragment() {
                 stopRipple()
                 setMicProcessing()
                 binding.tvMicStatus.setText(R.string.processing)
+                state.transcript?.let { binding.tvSubtitle.text = "I heard: $it" }
             }
             is HomeUiState.RequestContactsPermission -> {
                 binding.cardWelcome.visibility = View.GONE
@@ -192,7 +216,7 @@ class HomeFragment : Fragment() {
                 setMicIdle()
                 binding.cardResult.visibility = View.VISIBLE
                 binding.tvResultText.text = state.text
-                tts.speak(state.text)
+                tts.speak(state.text) { resumeWakeWordIfEnabled() }
                 binding.tvMicStatus.setText(R.string.tap_to_speak)
             }
             is HomeUiState.Error -> {
@@ -205,14 +229,97 @@ class HomeFragment : Fragment() {
     }
 
     private fun handleMicTap() {
+        if (deepgramAgent != null) {
+            stopDeepgramAgent()
+            return
+        }
         when (viewModel.uiState.value) {
             is HomeUiState.Listening -> stopListening()
-            is HomeUiState.Processing -> { /* ignore tap during processing */ }
+            is HomeUiState.Processing -> {
+                tts.stop()
+                viewModel.cancelProcessing()
+            }
             else -> startListening()
         }
     }
 
+    private fun handleDeepgramTap() {
+        if (deepgramAgent != null) {
+            stopDeepgramAgent()
+            return
+        }
+        if (!keyStore.hasDeepgramKey()) {
+            androidx.appcompat.app.AlertDialog.Builder(requireContext())
+                .setTitle("Connect Deepgram")
+                .setMessage("Add your Deepgram API key in Settings to start a live voice chat. This chat is not connected to a cellular phone call.")
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Open Settings") { _, _ ->
+                    findNavController().navigate(R.id.settingsFragment)
+                }
+                .show()
+            return
+        }
+        if (!hasAudioPermission()) {
+            pendingDeepgramPermission = true
+            requestAudioPermission.launch(Manifest.permission.RECORD_AUDIO)
+            return
+        }
+        startDeepgramAgent()
+    }
+
+    private fun startDeepgramAgent() {
+        if (deepgramAgent != null) return
+        pauseWakeWordForCommand()
+        tts.stop()
+        recognizer?.cancel()
+        recognizer?.destroy()
+        recognizer = null
+        viewModel.cancelProcessing()
+        binding.cardWelcome.visibility = View.GONE
+        binding.cardResult.visibility = View.VISIBLE
+        binding.tvResultLabel.text = "LIVE VOICE CHAT"
+        binding.tvResultText.text = "Connecting securely to Deepgram…"
+        binding.btnAgent.setText(R.string.end_live_voice_chat)
+        deepgramAgent = DeepgramAgentSession(
+            requireContext(),
+            keyStore.deepgramKey
+        ) { event ->
+            if (_binding != null) {
+                binding.tvMicStatus.text = event.status
+                if (event.text != null) {
+                    val speaker = if (event.role.equals("user", ignoreCase = true)) "You" else "XploVoice"
+                    binding.cardResult.visibility = View.VISIBLE
+                    binding.tvResultLabel.text = "LIVE VOICE CHAT · $speaker"
+                    binding.tvResultText.text = event.text
+                }
+                if (event.terminal) finishDeepgramUi()
+            }
+        }.also { it.start() }
+    }
+
+    private fun stopDeepgramAgent() {
+        deepgramAgent?.stop()
+        deepgramAgent = null
+        finishDeepgramUi()
+    }
+
+    private fun finishDeepgramUi() {
+        deepgramAgent = null
+        binding.btnAgent.setText(R.string.live_voice_chat)
+        binding.tvMicStatus.setText(R.string.tap_to_speak)
+        if (binding.tvResultLabel.text.startsWith("LIVE VOICE CHAT")) {
+            binding.tvResultLabel.text = "Result"
+        }
+        resumeWakeWordIfEnabled()
+    }
+
     private fun startListening() {
+        if (deepgramAgent != null) return
+        if (viewModel.uiState.value is HomeUiState.Listening) return
+        val wakeWordEnabled = isWakeWordEnabled()
+        if (wakeWordEnabled) pauseWakeWordForCommand()
+        tts.stop()
+        binding.tvSubtitle.text = "Speak now. I’ll show what I hear here."
         if (!hasAudioPermission()) {
             requestAudioPermission.launch(Manifest.permission.RECORD_AUDIO)
             return
@@ -222,10 +329,22 @@ class HomeFragment : Fragment() {
             return
         }
         confirmSheetShowing = false
+        if (viewModel.uiState.value is HomeUiState.Processing) viewModel.cancelProcessing()
         viewModel.setListening()
-        recognizer?.destroy()
-        recognizer = SpeechRecognizer.createSpeechRecognizer(requireContext())
-        recognizer?.setRecognitionListener(object : RecognitionListener {
+        if (wakeWordEnabled) {
+            binding.root.postDelayed({
+                if (viewModel.uiState.value is HomeUiState.Listening) createAndStartSpeechRecognizer()
+            }, WAKE_WORD_PAUSE_DELAY_MS)
+        } else {
+            createAndStartSpeechRecognizer()
+        }
+    }
+
+    private fun createAndStartSpeechRecognizer() {
+        try {
+            recognizer?.destroy()
+            recognizer = SpeechRecognizer.createSpeechRecognizer(requireContext())
+            recognizer?.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) { /* listening already shown */ }
             override fun onBeginningOfSpeech() {}
             override fun onRmsChanged(rmsdB: Float)  {}
@@ -245,23 +364,40 @@ class HomeFragment : Fragment() {
                 viewModel.showError(msg)
             }
             override fun onResults(results: Bundle?) {
-                val text = results
+                val candidates = results
+                    ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                    .orEmpty()
+                val scores = results?.getFloatArray(SpeechRecognizer.CONFIDENCE_SCORES)
+                val bestIndex = candidates.indices.maxByOrNull { index ->
+                    scores?.getOrNull(index)?.takeIf { it >= 0f } ?: if (index == 0) 0.5f else 0f
+                } ?: 0
+                val text = candidates.getOrNull(bestIndex).orEmpty()
+                val confidence = scores?.getOrNull(bestIndex)?.takeIf { it >= 0f }
+                viewModel.onTranscript(text, confidence)
+            }
+            override fun onPartialResults(partial: Bundle?) {
+                val transcript = partial
                     ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                     ?.firstOrNull()
                     .orEmpty()
-                viewModel.onTranscript(text)
+                if (transcript.isNotBlank()) binding.tvSubtitle.text = transcript
             }
-            override fun onPartialResults(partial: Bundle?) {}
             override fun onEvent(type: Int, params: Bundle?) {}
-        })
+            })
 
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
-            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
+                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                putExtra(RecognizerIntent.EXTRA_CONFIDENCE_SCORES, true)
+            }
+            recognizer?.startListening(intent)
+        } catch (_: Exception) {
+            recognizer?.destroy()
+            recognizer = null
+            viewModel.showError("Speech recognition could not start. Check microphone access and try again.")
         }
-        recognizer?.startListening(intent)
     }
 
     private fun stopListening() {
@@ -358,7 +494,7 @@ class HomeFragment : Fragment() {
     private fun showError(message: String) {
         binding.cardResult.visibility = View.VISIBLE
         binding.tvResultText.text = message
-        tts.speak(message)
+        tts.speak(message) { resumeWakeWordIfEnabled() }
         binding.tvMicStatus.setText(R.string.tap_to_speak)
     }
 
@@ -433,17 +569,89 @@ class HomeFragment : Fragment() {
         requireContext(), Manifest.permission.RECORD_AUDIO
     ) == PackageManager.PERMISSION_GRANTED
 
+    private fun pauseWakeWordForCommand() {
+        val context = context ?: return
+        if (isWakeWordEnabled()) {
+            try {
+                context.startService(
+                    Intent(context, WakeWordService::class.java).setAction(WakeWordService.ACTION_PAUSE)
+                )
+            } catch (_: Exception) {
+                // The normal mic button remains available if Android has already stopped the service.
+            }
+        }
+    }
+
+    private fun isWakeWordEnabled(): Boolean = context
+        ?.getSharedPreferences(WakeWordService.PREFS_NAME, Context.MODE_PRIVATE)
+        ?.getBoolean(WakeWordService.PREF_WAKE_ACTIVE, false) == true
+
+    private fun resumeWakeWordIfEnabled() {
+        val context = context ?: return
+        if (!isAdded || !hasAudioPermission()) return
+        val enabled = context.getSharedPreferences(WakeWordService.PREFS_NAME, Context.MODE_PRIVATE)
+            .getBoolean(WakeWordService.PREF_WAKE_ACTIVE, false)
+        if (enabled) {
+            try {
+                ContextCompat.startForegroundService(
+                    context,
+                    Intent(context, WakeWordService::class.java).setAction(WakeWordService.ACTION_RESUME)
+                )
+            } catch (_: Exception) {
+                // Keep the user's preference; Android can block wake listening under system restrictions.
+            }
+        }
+    }
+
     override fun onPause() {
         super.onPause()
+        if (deepgramAgent != null) stopDeepgramAgent()
         // Stop listening if the fragment goes to background
         if (viewModel.uiState.value is HomeUiState.Listening) stopListening()
     }
 
+    override fun onStart() {
+        super.onStart()
+        if (!wakeReceiverRegistered) {
+            androidx.core.content.ContextCompat.registerReceiver(
+                requireContext(),
+                wakeWordReceiver,
+                IntentFilter(WakeWordService.ACTION_WAKE_DETECTED),
+                androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+            wakeReceiverRegistered = true
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (requireActivity().intent.getBooleanExtra(WakeWordService.EXTRA_WAKE_DETECTED, false)) {
+            requireActivity().intent.removeExtra(WakeWordService.EXTRA_WAKE_DETECTED)
+            binding.root.post { startListening() }
+        } else {
+            resumeWakeWordIfEnabled()
+        }
+    }
+
+    override fun onStop() {
+        if (wakeReceiverRegistered) {
+            requireContext().unregisterReceiver(wakeWordReceiver)
+            wakeReceiverRegistered = false
+        }
+        super.onStop()
+    }
+
     override fun onDestroyView() {
         super.onDestroyView()
+        deepgramAgent?.stop()
+        deepgramAgent = null
         recognizer?.destroy()
         recognizer = null
         stopRipple()
         _binding = null
+    }
+
+    private companion object {
+        const val WAKE_WORD_PAUSE_DELAY_MS = 250L
     }
 }

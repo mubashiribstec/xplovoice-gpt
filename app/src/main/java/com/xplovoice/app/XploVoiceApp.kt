@@ -36,9 +36,17 @@ class XploVoiceApp : Application() {
                 NotificationManager.IMPORTANCE_HIGH
             )
         )
+        nm.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_WAKE_WORD,
+                getString(R.string.wake_word_notification_channel),
+                NotificationManager.IMPORTANCE_LOW
+            )
+        )
     }
 
     companion object {
         const val CHANNEL_REMINDER = "xplovoice_reminder"
+        const val CHANNEL_WAKE_WORD = "xplovoice_wake_word"
     }
 }

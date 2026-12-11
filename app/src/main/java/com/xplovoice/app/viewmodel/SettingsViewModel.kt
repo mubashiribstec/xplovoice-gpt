@@ -11,7 +11,9 @@ class SettingsViewModel @Inject constructor(
 ) : ViewModel() {
     fun saveVercelKey(key: String)   { keyStore.vercelKey   = key }
     fun saveGeminiKey(key: String)   { keyStore.geminiKey   = key }
+    fun saveDeepgramKey(key: String) { keyStore.deepgramKey = key }
 
     fun hasVercelKey()   = keyStore.hasVercelKey()
     fun hasGeminiKey()   = keyStore.hasGeminiKey()
+    fun hasDeepgramKey() = keyStore.hasDeepgramKey()
 }

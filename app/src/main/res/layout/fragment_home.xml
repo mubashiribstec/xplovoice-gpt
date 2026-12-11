@@ -16,7 +16,7 @@
         android:background="@drawable/bg_logo_tile"
         android:padding="3dp"
         android:contentDescription="@string/app_name"
-        android:src="@drawable/ic_launcher_foreground"
+        android:src="@drawable/xplovoice_logo"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
@@ -77,6 +77,17 @@
         app:layout_constraintTop_toBottomOf="@id/tv_greeting"
         tools:text="Tap the mic and speak a command" />
 
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btn_agent"
+        style="@style/Widget.Material3.Button.OutlinedButton"
+        android:layout_width="wrap_content"
+        android:layout_height="48dp"
+        android:layout_marginStart="@dimen/spacing_lg"
+        android:layout_marginTop="@dimen/spacing_sm"
+        android:text="@string/live_voice_chat"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/tv_subtitle" />
+
     <!-- Scrollable result area between greeting and mic — constrained so it never overlaps mic -->
     <androidx.core.widget.NestedScrollView
         android:id="@+id/scroll_result"
@@ -90,7 +101,7 @@
         app:layout_constraintBottom_toTopOf="@id/mic_container"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/tv_subtitle">
+        app:layout_constraintTop_toBottomOf="@id/btn_agent">
 
         <!-- Result card -->
         <androidx.cardview.widget.CardView

@@ -12,6 +12,8 @@
     <string name="tap_to_speak">Tap to speak</string>
     <string name="listening">Listening…</string>
     <string name="processing">Processing…</string>
+    <string name="live_voice_chat">Live voice chat</string>
+    <string name="end_live_voice_chat">End live chat</string>
     <string name="tap_to_stop">Tap to stop</string>
     <string name="greeting_morning">Good morning</string>
     <string name="greeting_afternoon">Good afternoon</string>
@@ -34,6 +36,7 @@
     <string name="settings_vercel_hint">Paste your Vercel key here</string>
     <string name="settings_gemini_key">Google Gemini API Key</string>
     <string name="settings_gemini_hint">Paste your Gemini key here</string>
+    <string name="settings_deepgram_key">Deepgram API Key (live voice chat)</string>
     <string name="settings_key_saved">Key saved</string>
     <string name="settings_key_save_failed">Save failed — try again</string>
     <string name="settings_theme">Theme</string>
@@ -51,6 +54,14 @@
     <string name="settings_battery_opt">Battery optimisation</string>
     <string name="settings_battery_opt_body">Allow XploVoice to run scheduled calls reliably.</string>
     <string name="settings_battery_allow">Allow</string>
+    <string name="settings_wake_word_title">Wake word</string>
+    <string name="settings_wake_word_summary">Listen for “Xplo” with Android on-device speech recognition while the visible listening notification is active. Listening stops when you turn this off.</string>
+    <string name="settings_wake_word_enable">Listen for “Xplo”</string>
+    <string name="wake_word_notification_channel">Wake word listening</string>
+    <string name="wake_word_notification_active">Listening on this device for “Xplo”</string>
+    <string name="wake_word_notification_detected">Xplo heard. Tap to speak.</string>
+    <string name="wake_word_notification_paused">Wake word temporarily paused while XploVoice responds.</string>
+    <string name="wake_word_stop">Stop listening</string>
 
     <!-- Missing key messages -->
     <string name="missing_vercel_key">Vercel key is missing. Go to Settings → API Keys to add it.</string>

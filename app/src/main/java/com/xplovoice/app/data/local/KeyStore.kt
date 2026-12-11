@@ -36,8 +36,13 @@ class KeyStore @Inject constructor(@ApplicationContext context: Context) {
         get() = prefs.getString(KEY_GEMINI, "") ?: ""
         set(value) { prefs.edit().putString(KEY_GEMINI, value.trim()).apply() }
 
+    var deepgramKey: String
+        get() = prefs.getString(KEY_DEEPGRAM, "") ?: ""
+        set(value) { prefs.edit().putString(KEY_DEEPGRAM, value.trim()).apply() }
+
     fun hasVercelKey()   = vercelKey.isNotBlank()
     fun hasGeminiKey()   = geminiKey.isNotBlank()
+    fun hasDeepgramKey() = deepgramKey.isNotBlank()
 
     fun missingKeyNames(): List<String> = buildList {
         if (!hasVercelKey())   add("Vercel AI Gateway")
@@ -47,5 +52,6 @@ class KeyStore @Inject constructor(@ApplicationContext context: Context) {
     companion object {
         private const val KEY_VERCEL   = "vercel_api_key"
         private const val KEY_GEMINI   = "gemini_api_key"
+        private const val KEY_DEEPGRAM = "deepgram_api_key"
     }
 }
