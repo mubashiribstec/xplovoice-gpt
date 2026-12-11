@@ -103,98 +103,104 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/btn_agent">
 
-        <!-- Result card -->
-        <androidx.cardview.widget.CardView
-            android:id="@+id/card_welcome"
-            style="@style/Widget.XploVoice.CardView"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="@dimen/spacing_md"
-            app:cardCornerRadius="22dp">
+            android:orientation="vertical">
 
-            <LinearLayout
+            <!-- Result card -->
+            <androidx.cardview.widget.CardView
+                android:id="@+id/card_welcome"
+                style="@style/Widget.XploVoice.CardView"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="20dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="YOUR PHONE, IN YOUR VOICE"
-                    android:textColor="@color/color_primary"
-                    android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:letterSpacing="0.12" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="What can I help you do?"
-                    android:textAppearance="@style/TextAppearance.XploVoice.Heading"
-                    android:textSize="20sp" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:text="Try “call Ali”, “remind me at 6”, or “open YouTube”. You’ll review actions before they happen."
-                    android:textAppearance="@style/TextAppearance.XploVoice.Caption"
-                    android:textSize="14sp"
-                    android:lineSpacingMultiplier="1.2" />
-            </LinearLayout>
-        </androidx.cardview.widget.CardView>
-
-        <androidx.cardview.widget.CardView
-            android:id="@+id/card_result"
-            style="@style/Widget.XploVoice.CardView"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:visibility="gone">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="@dimen/spacing_md">
+                android:layout_marginBottom="@dimen/spacing_md"
+                app:cardCornerRadius="22dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical">
+                    android:orientation="vertical"
+                    android:padding="20dp">
 
-                    <TextView
-                        android:id="@+id/tv_result_label"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="Result"
-                        android:textAppearance="@style/TextAppearance.XploVoice.Caption"
-                        android:textAllCaps="true"
-                        android:letterSpacing="0.1" />
-
-                    <!-- Tap-to-dismiss hint -->
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="tap to dismiss"
+                        android:text="YOUR PHONE, IN YOUR VOICE"
+                        android:textColor="@color/color_primary"
                         android:textSize="11sp"
-                        android:textColor="@color/color_text_secondary"
-                        android:alpha="0.6" />
-                </LinearLayout>
+                        android:textStyle="bold"
+                        android:letterSpacing="0.12" />
 
-                <TextView
-                    android:id="@+id/tv_result_text"
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="What can I help you do?"
+                        android:textAppearance="@style/TextAppearance.XploVoice.Heading"
+                        android:textSize="20sp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="Try “call Ali”, “remind me at 6”, or “open YouTube”. You’ll review actions before they happen."
+                        android:textAppearance="@style/TextAppearance.XploVoice.Caption"
+                        android:textSize="14sp"
+                        android:lineSpacingMultiplier="1.2" />
+                </LinearLayout>
+            </androidx.cardview.widget.CardView>
+
+            <androidx.cardview.widget.CardView
+                android:id="@+id/card_result"
+                style="@style/Widget.XploVoice.CardView"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone">
+
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/spacing_sm"
-                    android:textAppearance="@style/TextAppearance.XploVoice.Body"
-                    android:lineSpacingMultiplier="1.4"
-                    tools:text="Result text appears here" />
-            </LinearLayout>
-        </androidx.cardview.widget.CardView>
+                    android:orientation="vertical"
+                    android:padding="@dimen/spacing_md">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
+
+                        <TextView
+                            android:id="@+id/tv_result_label"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Result"
+                            android:textAppearance="@style/TextAppearance.XploVoice.Caption"
+                            android:textAllCaps="true"
+                            android:letterSpacing="0.1" />
+
+                        <!-- Tap-to-dismiss hint -->
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="tap to dismiss"
+                            android:textSize="11sp"
+                            android:textColor="@color/color_text_secondary"
+                            android:alpha="0.6" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tv_result_text"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_sm"
+                        android:textAppearance="@style/TextAppearance.XploVoice.Body"
+                        android:lineSpacingMultiplier="1.4"
+                        tools:text="Result text appears here" />
+                </LinearLayout>
+            </androidx.cardview.widget.CardView>
+        </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
     <!-- Mic button — lower thumb zone, constrained above status label -->
@@ -242,3 +248,4 @@
         app:layout_constraintStart_toStartOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>
+
