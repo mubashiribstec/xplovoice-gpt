@@ -26,8 +26,8 @@ jobs:
         with:
           packages: platform-tools
 
-      - name: Install Android 37 SDK
-        run: sdkmanager "platforms;android-37" "build-tools;37.0.0"
+      - name: Install Android 16 QPR2 SDK
+        run: sdkmanager "platforms;android-36.1" "build-tools;36.1.0"
 
       - name: Set up Gradle 9.8.1
         uses: gradle/actions/setup-gradle@v4
