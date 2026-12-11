@@ -40,6 +40,7 @@ No API keys belong in source control. The app has no server, account system, ana
 | Android Gradle Plugin | 9.4.1 |
 | Gradle | 9.8.1 |
 | Kotlin | 2.5.0 |
+| Kotlin metadata JVM | 2.5.0 |
 | KSP | 2.3.15 |
 | Compile / target SDK | 37.2 / 36 |
 | Minimum SDK | 26 |

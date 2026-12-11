@@ -68,6 +68,8 @@ dependencies {
     // Hilt DI
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
+    // Hilt's metadata parser can lag Kotlin releases; align it with the Kotlin compiler.
+    ksp(libs.kotlin.metadata.jvm)
 
     // Room database
     implementation(libs.room.runtime)
