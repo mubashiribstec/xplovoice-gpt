@@ -128,8 +128,17 @@ class ImprovementLogPageFragment : Fragment() {
         binding.tvGuidance.text = "A private on-device log of contact matching issues and corrections."
         val adapter = LearnEntryAdapter<ImprovementLog>(
             itemId = { it.id },
-            itemText = { "${it.issue.replace('_', ' ')}\n${it.originalCommand}" +
-                if (it.correction.isNotBlank()) "\n→ ${it.correction}" else "",
+            itemText = { entry ->
+                buildString {
+                    append(entry.issue.replace('_', ' '))
+                    append("\n")
+                    append(entry.originalCommand)
+                    if (entry.correction.isNotBlank()) {
+                        append("\n→ ")
+                        append(entry.correction)
+                    }
+                }
+            },
             onDelete = null
         )
         binding.rvEntries.layoutManager = LinearLayoutManager(requireContext())
