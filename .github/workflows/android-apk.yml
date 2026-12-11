@@ -53,17 +53,7 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
-          script: |
-            adb install app/build/outputs/apk/debug/app-debug.apk
-            adb logcat -c
-            adb shell am start -W -n com.xplovoice.app/.ui.MainActivity
-            sleep 8
-            if ! adb shell pidof com.xplovoice.app >/dev/null; then
-              echo "XploVoice did not stay open on Android 12. Recent crash logs:"
-              adb logcat -d -s AndroidRuntime:E ActivityTaskManager:E
-              exit 1
-            fi
-            echo "XploVoice stayed open after launch on Android 12."
+          script: bash .github/scripts/android-12-launch-smoke.sh
 
       - name: Upload installable APK
         uses: actions/upload-artifact@v4
