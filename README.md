@@ -54,8 +54,8 @@ No API keys belong in source control. The app has no server, account system, ana
 | Room | 2.8.5 |
 | OkHttp | 5.5.0 |
 | Retrofit | 3.0.0 |
-| Gson | 2.13.2 |
-| Coroutines | 1.10.2 |
+| Gson | 2.15.0 |
+| Coroutines | 1.11.0 |
 | Android Security Crypto | 1.1.0 |
 
 Dependency versions are pinned in `gradle/libs.versions.toml`.
